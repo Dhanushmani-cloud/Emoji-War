@@ -1,0 +1,373 @@
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Emoji Battle Arena</title>
+  <style>
+    :root{
+      --card-bg:#fff;
+      --bg:#0f1724;
+      --accent:#06b6d4;
+      --danger:#ef4444;
+      --muted:#94a3b8;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;color:#e6eef6;background:linear-gradient(180deg,#071022 0%, #0b1220 100%);-webkit-font-smoothing:antialiased}
+    .wrap{max-width:900px;margin:36px auto;padding:20px}
+    header{display:flex;align-items:center;gap:16px;margin-bottom:18px}
+    h1{font-size:20px;margin:0}
+    .board{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:16px}
+    .card{background:rgba(255,255,255,0.04);padding:18px;border-radius:12px;box-shadow:0 6px 18px rgba(1,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    .center{display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .emoji-btn{font-size:36px;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;margin:6px;cursor:pointer;transition:transform .12s}
+    .emoji-btn:hover{transform:translateY(-3px)}
+    .selected{outline:3px solid rgba(6,182,212,0.12);box-shadow:0 4px 18px rgba(6,182,212,0.08)}
+    .hp-bar{width:220px;height:18px;border-radius:999px;background:rgba(255,255,255,0.06);overflow:hidden;border:1px solid rgba(255,255,255,0.03)}
+    .hp-fill{height:100%;background:linear-gradient(90deg,#22c55e,#16a34a);width:100%;transition:width .4s}
+    .hp-text{margin-top:6px;font-size:13px;color:var(--muted)}
+    .controls{display:flex;gap:10px;align-items:center;margin-top:12px}
+    button.primary{background:var(--accent);color:#042027;padding:10px 14px;border-radius:10px;border:none;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted);padding:8px 12px;border-radius:10px;cursor:pointer}
+    .vs{font-size:18px;letter-spacing:2px;color:var(--muted)}
+    .log{max-height:160px;overflow:auto;padding:10px;background:rgba(0,0,0,0.2);border-radius:8px;margin-top:12px;color:#dbeafe;font-size:14px}
+    .muted{color:var(--muted);font-size:13px}
+    .big-emoji{font-size:84px;transform-origin:center;transition:transform .18s}
+    .flash{animation:hit .28s ease}
+    @keyframes hit {0%{transform:scale(1)}50%{transform:scale(0.82) rotate(-8deg)}100%{transform:scale(1)}}
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+    .top-row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .mode-toggle{display:flex;gap:8px;align-items:center}
+    .small{font-size:13px}
+    @media(max-width:760px){
+      .board{grid-template-columns:1fr}
+      .hp-bar{width:160px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Emoji Battle Arena — React + JavaScript</h1>
+        <div class="muted small">Local edition — play vs friend or vs AI. No server needed.</div>
+      </div>
+      <div style="margin-left:auto" class="mode-toggle">
+        <label class="muted small">Mode:</label>
+        <select id="modeSelect" style="padding:6px;border-radius:8px;background:rgba(255,255,255,0.02);color:#eaf6ff;border:1px solid rgba(255,255,255,0.04)">
+          <option value="local">Two players (same device)</option>
+          <option value="ai">Play vs AI</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="top-row">
+        <div>
+          <strong>Choose fighters</strong>
+          <div class="muted small">Each player picks an emoji. HP = 100. Damage per attack: random 10–30.</div>
+        </div>
+        <div>
+          <button id="restartBtn" class="ghost">Reset</button>
+        </div>
+      </div>
+
+      <div class="board" style="margin-top:16px">
+        <div class="card center">
+          <h3>Player 1</h3>
+          <div id="p1Preview" class="center" style="gap:10px;margin-top:10px">
+            <div class="big-emoji" id="p1Emoji">❓</div>
+            <div class="hp-bar"><div id="p1HpFill" class="hp-fill" style="width:100%"></div></div>
+            <div class="hp-text" id="p1HpText">HP: 100</div>
+          </div>
+          <div style="margin-top:12px">
+            <div class="muted small">Pick emoji:</div>
+            <div id="p1Picker" style="margin-top:8px"></div>
+          </div>
+        </div>
+
+        <div class="card center">
+          <h3 id="p2Title">Player 2</h3>
+          <div id="p2Preview" class="center" style="gap:10px;margin-top:10px">
+            <div class="big-emoji" id="p2Emoji">❓</div>
+            <div class="hp-bar"><div id="p2HpFill" class="hp-fill" style="width:100%"></div></div>
+            <div class="hp-text" id="p2HpText">HP: 100</div>
+          </div>
+          <div style="margin-top:12px">
+            <div class="muted small">Pick emoji:</div>
+            <div id="p2Picker" style="margin-top:8px"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:18px;align-items:center;margin-top:18px;flex-wrap:wrap">
+        <div>
+          <button id="startBtn" class="primary">Start Battle</button>
+          <button id="attackBtn" class="primary" style="background:var(--danger);margin-left:8px" disabled>Attack</button>
+        </div>
+
+        <div class="muted small" id="turnText">Turn: —</div>
+
+        <div style="margin-left:auto">
+          <button id="healBtn" class="ghost" title="Heal a little (usable once per player per game)">Heal (+12)</button>
+        </div>
+      </div>
+
+      <div class="log" id="log" aria-live="polite" style="margin-top:12px">
+        <div class="muted">Game log will appear here.</div>
+      </div>
+    </div>
+
+    <footer>
+      Tip: open the page in two windows for local two-player (both use same keyboard), or choose "Play vs AI".
+    </footer>
+  </div>
+
+  <script>
+    // ----- Configuration -----
+    const EMOJIS = ['🐉','🦄','🤖','💀','🐱','🔥','🐲','👾','🦊','🐼'];
+    const MIN_DMG = 10, MAX_DMG = 30;
+    const HEAL_AMOUNT = 12;
+
+    // ----- State -----
+    let state = {
+      mode: 'local', // 'local' or 'ai'
+      p1: { emoji: null, hp: 100, healed: false },
+      p2: { emoji: null, hp: 100, healed: false },
+      started: false,
+      turn: null, // 'p1' or 'p2'
+      lastDamage: null,
+    };
+
+    // ----- Elements -----
+    const p1Picker = document.getElementById('p1Picker');
+    const p2Picker = document.getElementById('p2Picker');
+    const p1EmojiEl = document.getElementById('p1Emoji');
+    const p2EmojiEl = document.getElementById('p2Emoji');
+    const p1HpFill = document.getElementById('p1HpFill');
+    const p2HpFill = document.getElementById('p2HpFill');
+    const p1HpText = document.getElementById('p1HpText');
+    const p2HpText = document.getElementById('p2HpText');
+    const startBtn = document.getElementById('startBtn');
+    const attackBtn = document.getElementById('attackBtn');
+    const logEl = document.getElementById('log');
+    const turnText = document.getElementById('turnText');
+    const restartBtn = document.getElementById('restartBtn');
+    const healBtn = document.getElementById('healBtn');
+    const modeSelect = document.getElementById('modeSelect');
+    const p2Title = document.getElementById('p2Title');
+
+    // ----- Init UI -----
+    function makePicker(container, forPlayer) {
+      EMOJIS.forEach(e => {
+        const btn = document.createElement('button');
+        btn.className = 'emoji-btn';
+        btn.innerText = e;
+        btn.addEventListener('click', () => {
+          selectEmoji(forPlayer, e, btn);
+        });
+        container.appendChild(btn);
+      });
+    }
+    makePicker(p1Picker, 'p1');
+    makePicker(p2Picker, 'p2');
+
+    function selectEmoji(player, emoji, btn) {
+      state[player].emoji = emoji;
+      updatePreviews();
+      // highlight selected button
+      const container = player === 'p1' ? p1Picker : p2Picker;
+      Array.from(container.children).forEach(b => b.classList.toggle('selected', b === btn));
+      log(`${player === 'p1' ? 'Player 1' : (state.mode === 'ai' && player === 'p2') ? 'AI' : 'Player 2'} picked ${emoji}`);
+    }
+
+    function updatePreviews() {
+      p1EmojiEl.innerText = state.p1.emoji || '❓';
+      p2EmojiEl.innerText = state.p2.emoji || '❓';
+      p1HpFill.style.width = Math.max(0, state.p1.hp) + '%';
+      p2HpFill.style.width = Math.max(0, state.p2.hp) + '%';
+      p1HpText.innerText = `HP: ${state.p1.hp}`;
+      p2HpText.innerText = `HP: ${state.p2.hp}`;
+      turnText.innerText = state.started ? `Turn: ${state.turn === 'p1' ? 'Player 1' : (state.mode === 'ai' && state.turn === 'p2') ? 'AI' : 'Player 2'}` : 'Turn: —';
+      attackBtn.disabled = !state.started || (state.turn !== 'p1'); // for local: allow first player button; we'll manage second player's attack via same button but require turn check
+      // If vs AI and it's AI's turn, disable button and trigger AI move
+      if (state.started && state.mode === 'ai' && state.turn === 'p2') {
+        attackBtn.disabled = true;
+        setTimeout(aiAttack, 700 + Math.random()*600);
+      }
+    }
+
+    function log(msg) {
+      const d = document.createElement('div');
+      d.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+      logEl.prepend(d);
+    }
+
+    // ----- Game Logic -----
+    function startGame() {
+      if (!state.p1.emoji) { alert('Player 1: pick an emoji'); return; }
+      if (!state.p2.emoji) {
+        if (state.mode === 'ai') {
+          // if AI mode and player 2 not chosen, auto-pick for AI
+          state.p2.emoji = EMOJIS[Math.floor(Math.random()*EMOJIS.length)];
+          log(`AI auto-picked ${state.p2.emoji}`);
+        } else {
+          alert('Player 2: pick an emoji');
+          return;
+        }
+      }
+      state.started = true;
+      state.p1.hp = 100; state.p2.hp = 100;
+      state.p1.healed = false; state.p2.healed = false;
+      state.turn = Math.random() < 0.5 ? 'p1' : 'p2';
+      log(`Battle starts! ${state.turn === 'p1' ? 'Player 1' : (state.mode==='ai'?'AI':'Player 2')} goes first.`);
+      updatePreviews();
+    }
+
+    function computeDamage() {
+      return Math.floor(Math.random() * (MAX_DMG - MIN_DMG + 1)) + MIN_DMG;
+    }
+
+    function doAttack(attacker) {
+      if (!state.started) return;
+      if (state.turn !== attacker) return;
+      const defender = attacker === 'p1' ? 'p2' : 'p1';
+      const dmg = computeDamage();
+      state[defender].hp = Math.max(0, state[defender].hp - dmg);
+      // animate hit
+      const defEmojiEl = defender === 'p1' ? p1EmojiEl : p2EmojiEl;
+      defEmojiEl.classList.remove('flash');
+      void defEmojiEl.offsetWidth;
+      defEmojiEl.classList.add('flash');
+
+      log(`${state[attacker].emoji} (${attacker === 'p1' ? 'Player 1' : (state.mode==='ai' && attacker==='p2') ? 'AI' : 'Player 2'}) hits ${state[defender].emoji} for ${dmg} damage`);
+      state.lastDamage = { from: attacker, to: defender, damage: dmg };
+      // check win
+      if (state[defender].hp <= 0) {
+        state.started = false;
+        updatePreviews();
+        const winnerName = attacker === 'p1' ? 'Player 1' : (state.mode==='ai' && attacker==='p2') ? 'AI' : 'Player 2';
+        log(`${winnerName} wins the battle!`);
+        turnText.innerText = `Winner: ${winnerName} 🎉`;
+        attackBtn.disabled = true;
+        return;
+      }
+      // next turn
+      state.turn = defender;
+      updatePreviews();
+    }
+
+    // ----- AI behavior -----
+    function aiAttack(){
+      // simple AI: attack most of the time, sometimes heal
+      if (!state.started || state.mode !== 'ai' || state.turn !== 'p2') return;
+      // if AI low hp and hasn't healed, 35% chance to heal
+      if (state.p2.hp <= 45 && !state.p2.healed && Math.random() < 0.35) {
+        state.p2.hp = Math.min(100, state.p2.hp + HEAL_AMOUNT);
+        state.p2.healed = true;
+        log(`AI uses Heal (+${HEAL_AMOUNT})`);
+        state.turn = 'p1';
+        updatePreviews();
+        return;
+      }
+      // otherwise attack
+      setTimeout(() => {
+        doAttack('p2');
+      }, 200 + Math.random()*600);
+    }
+
+    // ----- Heal button (limited use) -----
+    healBtn.addEventListener('click', () => {
+      if (!state.started) { alert('Start the battle first'); return; }
+      const current = state.turn;
+      if (current !== 'p1' && current !== 'p2') return;
+      if (state[current].healed) { alert('You already used heal this game'); return; }
+      state[current].hp = Math.min(100, state[current].hp + HEAL_AMOUNT);
+      state[current].healed = true;
+      log(`${current === 'p1' ? 'Player 1' : (state.mode==='ai' && current==='p2') ? 'AI' : 'Player 2'} heals +${HEAL_AMOUNT}`);
+      // healing uses your turn (so switch turn)
+      state.turn = current === 'p1' ? 'p2' : 'p1';
+      updatePreviews();
+    });
+
+    // ----- UI events -----
+    startBtn.addEventListener('click', startGame);
+    attackBtn.addEventListener('click', () => {
+      // only allow attack when it's p1's turn via button; if p2 local player attacks, they can press too
+      // we permit attack if state.turn matches who is pressing: assume same device, players take turns pressing
+      if (!state.started) return;
+      // If it's p2's turn and mode = local, allow attack
+      if (state.turn === 'p1') {
+        doAttack('p1');
+      } else if (state.turn === 'p2') {
+        // if vs AI, button should be disabled; otherwise local p2 can press
+        if (state.mode === 'ai') return;
+        doAttack('p2');
+      }
+    });
+
+    restartBtn.addEventListener('click', () => {
+      if (!confirm('Reset game?')) return;
+      resetAll();
+    });
+
+    modeSelect.addEventListener('change', (e) => {
+      state.mode = e.target.value;
+      // if switching to AI, change p2 title
+      p2Title.innerText = state.mode === 'ai' ? 'AI' : 'Player 2';
+      // clear selections and state
+      resetSelections();
+    });
+
+    function resetSelections(){
+      state.p1 = { emoji: null, hp: 100, healed: false };
+      state.p2 = { emoji: null, hp: 100, healed: false };
+      state.started = false;
+      state.turn = null;
+      state.lastDamage = null;
+      // clear UI pick highlights
+      Array.from(p1Picker.children).forEach(b => b.classList.remove('selected'));
+      Array.from(p2Picker.children).forEach(b => b.classList.remove('selected'));
+      logEl.innerHTML = '<div class="muted">Game log will appear here.</div>';
+      updatePreviews();
+    }
+
+    function resetAll(){
+      resetSelections();
+      state.mode = modeSelect.value;
+      state.started = false;
+      turnText.innerText = 'Turn: —';
+    }
+
+    // ----- Startup defaults -----
+    // Auto pick for p1 to speed up demo (optional)
+    // state.p1.emoji = EMOJIS[0];
+    updatePreviews();
+
+    // Helpful: make clicking an emoji in picker for p2 auto-select when mode is AI hide p2 picker
+    function adjustForMode(){
+      if (state.mode === 'ai') {
+        // hide p2 picker and show AI will auto-pick at start if none chosen
+        p2Picker.style.opacity = 0.35;
+        Array.from(p2Picker.children).forEach(b => b.disabled = true);
+      } else {
+        p2Picker.style.opacity = 1;
+        Array.from(p2Picker.children).forEach(b => b.disabled = false);
+      }
+    }
+    modeSelect.addEventListener('change', adjustForMode);
+    adjustForMode();
+
+    // Make the whole page responsive to keyboard: 'A' to attack (for convenience)
+    window.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'a') {
+        attackBtn.click();
+      } else if (e.key.toLowerCase() === 's') {
+        startBtn.click();
+      }
+    });
+
+    // Initial sample log
+    log('Welcome to Emoji Battle Arena — choose mode, pick emojis, then Start Battle. Press "A" to Attack.');
+  </script>
+</body>
+</html>
